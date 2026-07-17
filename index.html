@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Café</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { background: #e5e8ee; }
+    .export-frame { max-width: 420px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; box-shadow: 0 0 30px rgba(0, 0, 0, 0.12); }
+
+.app-shell { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--screen-bg, #f5f7fa); color: var(--fg, #333); font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; transition: background 0.25s ease; }
+.app-shell button { font-family: inherit; }
+.app-shell .toast { position: absolute; top: 8px; left: 12px; right: 12px; background: rgba(20, 20, 30, 0.92); color: #fff; font-size: 12px; line-height: 1.5; padding: 10px 14px; border-radius: 12px; z-index: 20; transform: translateY(-70px); opacity: 0; transition: transform 0.3s ease, opacity 0.3s ease; pointer-events: none; }
+.app-shell .toast.show { transform: none; opacity: 1; }
+.app-shell .screens { flex: 1; min-height: 0; overflow-y: auto; }
+.app-shell .screen { display: none; padding: 12px 16px 20px; }
+.app-shell .screen.active { display: block; }
+.app-shell .hidden { display: none !important; }
+
+.app-shell .screen-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.app-shell .screen-header h2 { font-size: 15px; color: inherit; }
+.app-shell .back { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(127, 127, 127, 0.28); cursor: pointer; font-size: 16px; line-height: 1; color: inherit; }
+
+.app-shell .home-header { padding: 6px 2px 14px; }
+.app-shell .home-title-row { display: flex; align-items: center; gap: 10px; }
+.app-shell .home-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+.app-shell .home-header h1 { font-size: var(--h1-size, 22px); color: var(--h1-color, #222); overflow-wrap: anywhere; }
+.app-shell .home-header p { margin-top: 6px; font-size: 12.5px; line-height: 1.7; color: var(--body-color, #555); overflow-wrap: anywhere; }
+
+.app-shell .card { background: #fff; color: #333; border-radius: var(--radius, 16px); padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+.app-shell .card.center { text-align: center; }
+.app-shell .card-title { font-size: 12px; color: #8a90a0; margin-bottom: 10px; }
+.app-shell .note { font-size: 11px; color: #8a90a0; line-height: 1.6; }
+.app-shell .center-text { text-align: center; margin-top: 10px; }
+.app-shell .banner { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.app-shell .banner strong { font-size: 13px; overflow-wrap: anywhere; }
+
+.app-shell .member-summary { width: 100%; border: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; margin-bottom: 14px; border-radius: var(--radius, 16px); background: linear-gradient(135deg, var(--accent, #4a6cf7), color-mix(in srgb, var(--accent, #4a6cf7) 60%, #000)); color: #fff; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15); }
+.app-shell .ms-left { display: flex; align-items: center; gap: 8px; }
+.app-shell .ms-rank { background: rgba(255, 255, 255, 0.25); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+.app-shell .ms-name { font-size: 12.5px; font-weight: 600; }
+.app-shell .ms-points { font-size: 12px; }
+.app-shell .ms-points strong { font-size: 16px; }
+
+.app-shell .feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.app-shell .feature { background: #fff; border: none; border-radius: var(--radius, 16px); padding: 10px 2px; font-size: 9.5px; color: #444; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+.app-shell .feature-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+.app-shell .feature-icon svg { width: 22px; height: 22px; fill: currentColor; display: block; }
+.app-shell .feature:hover { filter: brightness(0.97); }
+
+.app-shell .member-card { background: linear-gradient(135deg, var(--accent, #4a6cf7), color-mix(in srgb, var(--accent, #4a6cf7) 60%, #000)); color: #fff; border-radius: var(--radius, 16px); padding: 18px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15); }
+.app-shell .mc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; opacity: 0.9; }
+.app-shell .mc-name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.app-shell .mc-no { font-size: 13px; letter-spacing: 0.12em; }
+.app-shell .mc-points { font-size: 12px; opacity: 0.9; }
+.app-shell .barcode { height: 54px; margin: 4px auto 10px; max-width: 220px; background: repeating-linear-gradient(90deg, #222 0 2px, transparent 2px 4px, #222 4px 7px, transparent 7px 9px, #222 9px 10px, transparent 10px 14px); }
+.app-shell .qr { width: 92px; height: 92px; margin: 0 auto 8px; background: conic-gradient(#222 90deg, #fff 90deg 180deg, #222 180deg 270deg, #fff 270deg); background-size: 14px 14px; border: 6px solid #fff; outline: 1px solid #ddd; }
+.app-shell .qr.small { width: 64px; height: 64px; margin: 0; background-size: 10px 10px; flex-shrink: 0; }
+
+.app-shell .order-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f2f5; }
+.app-shell .order-row:last-child { border-bottom: none; }
+.app-shell .order-info { display: flex; flex-direction: column; font-size: 13px; overflow-wrap: anywhere; }
+.app-shell .order-info span { font-size: 11px; color: #8a90a0; }
+.app-shell .qty-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.app-shell .qty-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #d5dae2; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; }
+.app-shell .qty { font-size: 13px; min-width: 14px; text-align: center; }
+.app-shell .order-total { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px; }
+.app-shell .done-icon { font-size: 34px; margin-bottom: 6px; }
+.app-shell .order-done-title { font-size: 15px; margin-bottom: 8px; }
+.app-shell .order-meta { font-size: 12px; margin-bottom: 4px; }
+
+.app-shell .btn-primary { width: 100%; padding: 12px; border: none; border-radius: var(--radius, 16px); background: var(--accent, #4a6cf7); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 0.15s ease; }
+.app-shell .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.app-shell .btn-primary:disabled { opacity: 0.45; cursor: default; }
+
+.app-shell .queue-number { font-size: 44px; font-weight: 800; color: var(--accent, #4a6cf7); }
+.app-shell .info-row { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #f0f2f5; }
+.app-shell .info-row:last-child { border-bottom: none; }
+
+.app-shell .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.app-shell .chip { padding: 7px 11px; border-radius: 999px; border: 1px solid #d5dae2; background: #fff; font-size: 11.5px; cursor: pointer; }
+.app-shell .chip.selected { background: var(--accent, #4a6cf7); border-color: var(--accent, #4a6cf7); color: #fff; }
+.app-shell .reserve-list { list-style: none; }
+.app-shell .reserve-list li { font-size: 12.5px; padding: 8px 0; border-bottom: 1px solid #f0f2f5; }
+.app-shell .reserve-list li:last-child { border-bottom: none; }
+.app-shell .reserve-list li span { font-size: 11px; color: #8a90a0; }
+
+.app-shell .profile { display: flex; align-items: center; gap: 12px; }
+.app-shell .avatar { width: 44px; height: 44px; border-radius: 50%; background: #eef1f6; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.app-shell .profile-info { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.app-shell .profile-info strong { font-size: 14px; }
+.app-shell .profile-info span { font-size: 11px; color: #8a90a0; }
+.app-shell .link-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #f0f2f5; }
+.app-shell .link-row:last-child { border-bottom: none; }
+.app-shell .link-btn { border: 1px solid var(--accent, #4a6cf7); color: var(--accent, #4a6cf7); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 11px; cursor: pointer; }
+.app-shell .link-btn.linked { background: var(--accent, #4a6cf7); color: #fff; }
+
+.app-shell .stamp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+.app-shell .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed #d5dae2; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #c3c9d4; }
+.app-shell .stamp.filled { background: var(--accent, #4a6cf7); border: 2px solid var(--accent, #4a6cf7); color: #fff; }
+.app-shell .progress { height: 8px; background: #eef1f6; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.app-shell .progress span { display: block; height: 100%; background: var(--accent, #4a6cf7); }
+
+.app-shell .section-label { font-size: 12px; color: #8a90a0; margin: 4px 0 8px; }
+.app-shell .ticket-card { background: #fff; color: #333; border-radius: var(--radius, 16px); padding: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+.app-shell .ticket-head { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.app-shell .ticket-head span { font-size: 11px; color: #8a90a0; }
+
+.app-shell .tab-bar { display: flex; background: #fff; border-top: 1px solid #e8ebf0; padding: 6px 4px 10px; flex-shrink: 0; }
+.app-shell .tab { flex: 1; border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9.5px; color: #9aa1af; cursor: pointer; }
+.app-shell .tab-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+.app-shell .tab-icon svg { width: 22px; height: 22px; fill: currentColor; display: block; }
+.app-shell .tab.active { color: var(--accent, #4a6cf7); font-weight: 700; }
+
+  </style>
+</head>
+<body>
+  <div class="export-frame" style="--screen-bg:#b15f25; --accent:#4a6cf7; --radius:16px; --h1-color:#222222; --h1-size:22px; --body-color:#555555; --fg:#fff">
+
+<div class="app-shell" id="appShell">
+  <div class="toast" id="appToast"></div>
+  <div class="screens">
+
+    <!-- ホーム -->
+    <section class="screen active" id="screen-home">
+      <header class="home-header">
+        <div class="home-title-row">
+          
+          <h1>Mock Café</h1>
+        </div>
+        <p>ようこそ、狩野さん。今日のおすすめをチェックしましょう。</p>
+      </header>
+      <button class="member-summary" data-nav="member">
+        <span class="ms-left"><span class="ms-rank">GOLD</span><span class="ms-name">狩野 太郎 様</span></span>
+        <span class="ms-points"><strong>1,280</strong> pt</span>
+      </button>
+      <div class="feature-grid">
+        <button class="feature" data-nav="member"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="6" width="17.2" height="13" rx="2.6"/></svg></span>会員証</button>
+        <button class="feature" data-nav="order"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5H6.2L7.4 8.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.4 8.4H19.6L17.8 15.6A1.4 1.4 0 0 1 16.4 16.7H10.2A1.4 1.4 0 0 1 8.8 15.6Z"/><circle cx="10.6" cy="19.4" r="1.5"/><circle cx="16" cy="19.4" r="1.5"/></svg></span>オーダー</button>
+        <button class="feature" data-nav="queue"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8C9 3.8 6.8 6.1 6.8 9.3V12.6C6.8 14.1 6.1 15.3 5.2 16.1H18.8C17.9 15.3 17.2 14.1 17.2 12.6V9.3C17.2 6.1 15 3.8 12 3.8Z"/><rect x="5.6" y="17" width="12.8" height="1.5" rx="0.75"/><circle cx="12" cy="19.6" r="1.4"/></svg></span>順番待ち</button>
+        <button class="feature" data-nav="reserve"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="5.6" width="15.6" height="14.4" rx="2.2"/><rect x="7.6" y="3.2" width="1.7" height="4" rx="0.85"/><rect x="14.7" y="3.2" width="1.7" height="4" rx="0.85"/></svg></span>予約</button>
+        <button class="feature" data-nav="campaign"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 14.12 9.09 19.99 9.4 15.42 13.11 16.94 18.79 12 15.6 7.06 18.79 8.58 13.11 4.01 9.4 9.88 9.09Z"/></svg></span>スタンプカード</button>
+        <button class="feature" data-nav="ticket"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6H17.8A2.2 2.2 0 0 1 20 8.2V10.2A1.8 1.8 0 0 0 20 13.8V15.8A2.2 2.2 0 0 1 17.8 18H6.2A2.2 2.2 0 0 1 4 15.8V13.8A1.8 1.8 0 0 0 4 10.2V8.2A2.2 2.2 0 0 1 6.2 6Z"/></svg></span>チケット</button>
+        <button class="feature" data-nav="mypage"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.4 20C5.4 16.2 8.3 13.6 12 13.6S18.6 16.2 18.6 20A1 1 0 0 1 17.6 21H6.4A1 1 0 0 1 5.4 20Z"/></svg></span>マイページ</button>
+      </div>
+      <div class="card banner">
+        <strong>🎉 夏のポイント2倍キャンペーン中</strong>
+        <span>8/31まで、全店舗でポイント付与が2倍に!</span>
+      </div>
+    </section>
+
+    <!-- デジタル会員証 -->
+    <section class="screen" id="screen-member">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>デジタル会員証</h2></header>
+      <div class="member-card">
+        <div class="mc-top"><span class="ms-rank">GOLD</span><span>Mock Members Club</span></div>
+        <div class="mc-name">狩野 太郎 様</div>
+        <div class="mc-no">No. 8841 2290 0113</div>
+        <div class="mc-points"><strong>1,280</strong> pt / 有効期限 2027.03.31</div>
+      </div>
+      <div class="card center">
+        <div class="barcode"></div>
+        <div class="qr"></div>
+        <p class="note">レジでご提示ください</p>
+      </div>
+    </section>
+
+    <!-- モバイルオーダー -->
+    <section class="screen" id="screen-order">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>モバイルオーダー</h2></header>
+      <div id="orderForm">
+        <div class="card" id="orderList">
+        <div class="order-row" data-price="480">
+          <div class="order-info"><strong>カフェラテ</strong><span>¥480</span></div>
+          <div class="qty-controls">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty">0</span>
+            <button class="qty-btn" data-delta="1">＋</button>
+          </div>
+        </div>
+        <div class="order-row" data-price="520">
+          <div class="order-info"><strong>抹茶ラテ</strong><span>¥520</span></div>
+          <div class="qty-controls">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty">0</span>
+            <button class="qty-btn" data-delta="1">＋</button>
+          </div>
+        </div>
+        <div class="order-row" data-price="320">
+          <div class="order-info"><strong>クロワッサン</strong><span>¥320</span></div>
+          <div class="qty-controls">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty">0</span>
+            <button class="qty-btn" data-delta="1">＋</button>
+          </div>
+        </div>
+        <div class="order-row" data-price="580">
+          <div class="order-info"><strong>BLTサンド</strong><span>¥580</span></div>
+          <div class="qty-controls">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty">0</span>
+            <button class="qty-btn" data-delta="1">＋</button>
+          </div>
+        </div>
+        <div class="order-row" data-price="450">
+          <div class="order-info"><strong>本日のケーキ</strong><span>¥450</span></div>
+          <div class="qty-controls">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty">0</span>
+            <button class="qty-btn" data-delta="1">＋</button>
+          </div>
+        </div></div>
+        <div class="card">
+          <div class="order-total"><span>合計</span><strong id="orderTotal">¥0</strong></div>
+          <button class="btn-primary" id="orderSubmit" disabled>注文する</button>
+        </div>
+      </div>
+      <div id="orderDone" class="hidden">
+        <div class="card center">
+          <p class="done-icon">✅</p>
+          <h3 class="order-done-title">注文が完了しました</h3>
+          <p class="order-meta">注文番号 <strong id="orderNo"></strong></p>
+          <p class="order-meta">受け取り目安 <strong id="orderPickup"></strong> / お支払い <strong id="orderPaid"></strong></p>
+          <p class="note">お呼び出しまでこのままお待ちください</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 順番待ち・呼び出し通知 -->
+    <section class="screen" id="screen-queue">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>順番待ち</h2></header>
+      <div class="card center">
+        <p class="note">ただいまの呼び出し番号</p>
+        <p class="queue-number" id="queueCurrent">12</p>
+      </div>
+      <div class="card">
+        <div class="info-row"><span>あなたの番号</span><strong id="queueMine">−</strong></div>
+        <div class="info-row"><span>状態</span><strong id="queueState">未受付</strong></div>
+        <div class="info-row"><span>待ち組数</span><strong id="queueWaiting">−</strong></div>
+      </div>
+      <button class="btn-primary" id="queueJoin" data-ahead="3" data-interval="4">順番待ちに登録する</button>
+      <p class="note center-text">順番が近づくと通知でお知らせします</p>
+    </section>
+
+    <!-- 来店・サービス予約 -->
+    <section class="screen" id="screen-reserve">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>来店・サービス予約</h2></header>
+      <div class="card">
+        <h3 class="card-title">店舗A / 日付を選択</h3>
+        <div class="chip-row" id="dateChips"></div>
+        <h3 class="card-title">時間を選択</h3>
+        <div class="chip-row"><button class="chip" data-time="11:00">11:00</button><button class="chip" data-time="12:00">12:00</button><button class="chip" data-time="13:00">13:00</button><button class="chip" data-time="18:00">18:00</button><button class="chip" data-time="19:00">19:00</button></div>
+        <button class="btn-primary" id="reserveSubmit" disabled>この内容で予約する</button>
+      </div>
+      <div class="card">
+        <h3 class="card-title">予約一覧</h3>
+        <ul class="reserve-list" id="reserveList" data-store="店舗A">
+          <li id="reserveEmpty" class="note">予約はまだありません</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ID連携・マイページ -->
+    <section class="screen" id="screen-mypage">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>マイページ</h2></header>
+      <div class="card profile">
+        <div class="avatar">👤</div>
+        <div class="profile-info"><strong>狩野 太郎</strong><span>kano@example.com</span></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">ID連携</h3>
+        <div class="link-row"><span>🟢 LINE</span><button class="link-btn linked" data-service="LINE">連携済み</button></div>
+        <div class="link-row"><span>🔵 Google</span><button class="link-btn" data-service="Google">連携する</button></div>
+        <div class="link-row"><span>⚫ Apple</span><button class="link-btn" data-service="Apple">連携する</button></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">会員情報</h3>
+        <div class="info-row"><span>会員ランク</span><strong>GOLD</strong></div>
+        <div class="info-row"><span>保有ポイント</span><strong>1,280 pt</strong></div>
+        <div class="info-row"><span>次回ランク更新</span><strong>2027.03.31</strong></div>
+      </div>
+    </section>
+
+    <!-- 販売促進スタンプカード・ポイント -->
+    <section class="screen" id="screen-campaign">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>スタンプカード・ポイント</h2></header>
+      <div class="card">
+        <h3 class="card-title">スタンプカード</h3>
+        <div class="stamp-grid" id="stampGrid"><div class="stamp filled">★</div><div class="stamp filled">★</div><div class="stamp filled">★</div><div class="stamp filled">★</div><div class="stamp">5</div><div class="stamp">6</div><div class="stamp">7</div><div class="stamp">8</div><div class="stamp">9</div><div class="stamp">10</div></div>
+        <button class="btn-primary" id="stampBtn">本日のスタンプを押す</button>
+        <p class="note center-text">10個貯まるとドリンク1杯無料!</p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">ポイント</h3>
+        <div class="info-row"><span>現在</span><strong>1,280 / 2,000 ポイント</strong></div>
+        <div class="progress"><span style="width:64%"></span></div>
+        <p class="note">あと720ポイントで PLATINA ランクに昇格</p>
+      </div>
+      <div class="card banner">
+        <strong>🎉 夏のポイント2倍キャンペーン中</strong>
+        <span>8/31まで、全店舗でポイント付与が2倍に!</span>
+      </div>
+    </section>
+
+    <!-- 電子チケット・抽選販売 -->
+    <section class="screen" id="screen-ticket">
+      <header class="screen-header"><button class="back" data-nav="home">‹</button><h2>電子チケット・抽選</h2></header>
+      <h3 class="section-label">保有チケット</h3>
+      <div id="ticketList">
+        <div class="ticket-card">
+          <div class="ticket-head"><strong>コーヒーセミナー 参加券</strong><span>7/20(月) 14:00〜 / 店舗A</span></div>
+          <div class="qr small"></div>
+        </div>
+      </div>
+      <h3 class="section-label">抽選販売</h3>
+      <div class="card">
+        <strong>サマーライブ 2026 先行抽選</strong>
+        <p class="note">応募期間: 7/10〜7/25 / 結果は応募後に通知されます</p>
+        <button class="btn-primary" id="lotteryBtn" data-event="サマーライブ 2026">抽選に応募する</button>
+      </div>
+    </section>
+
+  </div>
+
+  <nav class="tab-bar">
+    <button class="tab active" data-nav="home"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 4.2 10.6V19.4C4.2 20.02 4.7 20.5 5.3 20.5H9.4V14.4A0.9 0.9 0 0 1 10.3 13.5H13.7A0.9 0.9 0 0 1 14.6 14.4V20.5H18.7C19.3 20.5 19.8 20.02 19.8 19.4V10.6Z"/></svg></span>ホーム</button><button class="tab" data-nav="member"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="6" width="17.2" height="13" rx="2.6"/></svg></span>会員証</button><button class="tab" data-nav="order"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5H6.2L7.4 8.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.4 8.4H19.6L17.8 15.6A1.4 1.4 0 0 1 16.4 16.7H10.2A1.4 1.4 0 0 1 8.8 15.6Z"/><circle cx="10.6" cy="19.4" r="1.5"/><circle cx="16" cy="19.4" r="1.5"/></svg></span>注文</button><button class="tab" data-nav="ticket"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6H17.8A2.2 2.2 0 0 1 20 8.2V10.2A1.8 1.8 0 0 0 20 13.8V15.8A2.2 2.2 0 0 1 17.8 18H6.2A2.2 2.2 0 0 1 4 15.8V13.8A1.8 1.8 0 0 0 4 10.2V8.2A2.2 2.2 0 0 1 6.2 6Z"/></svg></span>チケット</button><button class="tab" data-nav="mypage"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.4 20C5.4 16.2 8.3 13.6 12 13.6S18.6 16.2 18.6 20A1 1 0 0 1 17.6 21H6.4A1 1 0 0 1 5.4 20Z"/></svg></span>マイページ</button>
+  </nav>
+</div>
+
+  </div>
+  <script>
+
+(function () {
+  var shell = document.getElementById('appShell');
+  if (!shell) return;
+  var screensWrap = shell.querySelector('.screens');
+  var toastEl = document.getElementById('appToast');
+  var toastTimer = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2800);
+  }
+
+  function showScreen(name) {
+    var screens = shell.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) {
+      screens[i].classList.toggle('active', screens[i].id === 'screen-' + name);
+    }
+    var tabs = shell.querySelectorAll('.tab');
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].classList.toggle('active', tabs[j].getAttribute('data-nav') === name);
+    }
+    screensWrap.scrollTop = 0;
+    document.dispatchEvent(new CustomEvent('mock-screen-change', { detail: { screen: name } }));
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+  // --- モバイルオーダー (価格は .order-row の data-price から取得) ---
+  function cartTotal() {
+    var rows = shell.querySelectorAll('.order-row');
+    var total = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var qty = parseInt(rows[i].querySelector('.qty').textContent, 10) || 0;
+      var price = parseInt(rows[i].getAttribute('data-price'), 10) || 0;
+      total += qty * price;
+    }
+    return total;
+  }
+
+  function updateCartView() {
+    var total = cartTotal();
+    document.getElementById('orderTotal').textContent = '¥' + total.toLocaleString();
+    document.getElementById('orderSubmit').disabled = total === 0;
+  }
+
+  function submitOrder() {
+    var total = cartTotal();
+    if (total === 0) return;
+    var pickup = new Date(Date.now() + 15 * 60 * 1000);
+    var orderNo = 100 + Math.floor(Math.random() * 900);
+    document.getElementById('orderForm').classList.add('hidden');
+    document.getElementById('orderDone').classList.remove('hidden');
+    document.getElementById('orderNo').textContent = '#' + orderNo;
+    document.getElementById('orderPickup').textContent = pickup.getHours() + ':' + pad(pickup.getMinutes());
+    document.getElementById('orderPaid').textContent = '¥' + total.toLocaleString();
+    showToast('注文を受け付けました');
+  }
+
+  // --- 順番待ち・呼び出し通知 (初期値・間隔は data 属性から取得) ---
+  var joinBtn = document.getElementById('queueJoin');
+  var queueCurrent = parseInt(document.getElementById('queueCurrent').textContent, 10) || 0;
+  var queueAhead = parseInt(joinBtn.getAttribute('data-ahead'), 10);
+  if (Number.isNaN(queueAhead)) queueAhead = 3;
+  var queueIntervalMs = (parseInt(joinBtn.getAttribute('data-interval'), 10) || 4) * 1000;
+  var queueMine = null;
+  var queueTimer = null;
+
+  function updateQueueView() {
+    document.getElementById('queueCurrent').textContent = String(queueCurrent);
+    var mineEl = document.getElementById('queueMine');
+    var stateEl = document.getElementById('queueState');
+    var waitEl = document.getElementById('queueWaiting');
+    if (queueMine === null) {
+      mineEl.textContent = '−';
+      stateEl.textContent = '未受付';
+      waitEl.textContent = '−';
+      return;
+    }
+    mineEl.textContent = String(queueMine);
+    var remain = queueMine - queueCurrent;
+    if (remain > 0) {
+      stateEl.textContent = '待機中';
+      waitEl.textContent = remain + '組';
+    } else {
+      stateEl.textContent = '呼び出し中';
+      waitEl.textContent = '0組';
+    }
+  }
+
+  function callArrived() {
+    updateQueueView();
+    joinBtn.textContent = 'お呼び出し中です';
+    showToast('🔔 ' + queueMine + '番のお客様、受付までお越しください');
+  }
+
+  function joinQueue() {
+    if (queueMine !== null) return;
+    queueMine = queueCurrent + queueAhead;
+    joinBtn.disabled = true;
+    joinBtn.textContent = '受付済み(' + queueMine + '番)';
+    updateQueueView();
+    showToast('順番待ちに登録しました(' + queueMine + '番)');
+    if (queueCurrent >= queueMine) { callArrived(); return; }
+    queueTimer = setInterval(function () {
+      queueCurrent += 1;
+      updateQueueView();
+      if (queueCurrent >= queueMine) {
+        clearInterval(queueTimer);
+        callArrived();
+      }
+    }, queueIntervalMs);
+  }
+
+  // --- 来店・サービス予約 ---
+  var weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  var selectedDate = null;
+  var selectedTime = null;
+
+  function renderDateChips() {
+    var html = '';
+    for (var i = 0; i < 5; i++) {
+      var d = new Date(Date.now() + i * 24 * 60 * 60 * 1000);
+      var label = (d.getMonth() + 1) + '/' + d.getDate() + '(' + weekdays[d.getDay()] + ')';
+      html += '<button class="chip" data-date="' + label + '">' + label + '</button>';
+    }
+    document.getElementById('dateChips').innerHTML = html;
+  }
+
+  function updateReserveButton() {
+    document.getElementById('reserveSubmit').disabled = !(selectedDate && selectedTime);
+  }
+
+  function submitReservation() {
+    if (!selectedDate || !selectedTime) return;
+    var list = document.getElementById('reserveList');
+    var store = list.getAttribute('data-store') || '店舗';
+    var empty = document.getElementById('reserveEmpty');
+    if (empty) empty.remove();
+    var li = document.createElement('li');
+    var when = document.createElement('strong');
+    when.textContent = selectedDate + ' ' + selectedTime;
+    var detail = document.createElement('span');
+    detail.textContent = ' / ' + store + '・2名';
+    li.appendChild(when);
+    li.appendChild(detail);
+    list.appendChild(li);
+    showToast('予約が確定しました: ' + selectedDate + ' ' + selectedTime);
+  }
+
+  // --- スタンプカード・ポイント (スタンプは DOM の .filled 数が状態) ---
+  var stampedToday = false;
+
+  function pushStamp() {
+    if (stampedToday) return;
+    var stamps = shell.querySelectorAll('.stamp');
+    var next = null;
+    var filled = 0;
+    for (var i = 0; i < stamps.length; i++) {
+      if (stamps[i].classList.contains('filled')) filled += 1;
+      else if (!next) next = stamps[i];
+    }
+    if (!next) return;
+    next.classList.add('filled');
+    next.textContent = '★';
+    filled += 1;
+    stampedToday = true;
+    var btn = document.getElementById('stampBtn');
+    btn.disabled = true;
+    btn.textContent = '本日は取得済み';
+    if (filled >= 10) {
+      showToast('🎉 スタンプ10個達成!ドリンク1杯無料クーポンを獲得');
+    } else {
+      showToast('スタンプを1個獲得しました(' + filled + '/10)');
+    }
+  }
+
+  // --- 電子チケット・抽選販売 ---
+  var lotteryApplied = false;
+
+  function applyLottery() {
+    if (lotteryApplied) return;
+    lotteryApplied = true;
+    var btn = document.getElementById('lotteryBtn');
+    var eventName = btn.getAttribute('data-event') || '抽選イベント';
+    btn.disabled = true;
+    btn.textContent = '抽選結果待ち…';
+    showToast('抽選に応募しました。結果をお待ちください');
+    setTimeout(function () {
+      btn.textContent = '🎉 当選しました';
+      var card = document.createElement('div');
+      card.className = 'ticket-card';
+      var head = document.createElement('div');
+      head.className = 'ticket-head';
+      var title = document.createElement('strong');
+      title.textContent = eventName + '(当選)';
+      var note = document.createElement('span');
+      note.textContent = '電子チケット / 入場時にQRを提示';
+      head.appendChild(title);
+      head.appendChild(note);
+      var qr = document.createElement('div');
+      qr.className = 'qr small';
+      card.appendChild(head);
+      card.appendChild(qr);
+      document.getElementById('ticketList').appendChild(card);
+      showToast('🎉 抽選に当選しました!電子チケットが発行されました');
+    }, 6000);
+  }
+
+  // --- イベント委譲 ---
+  shell.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) return;
+
+    var nav = target.closest('[data-nav]');
+    if (nav) { showScreen(nav.getAttribute('data-nav')); return; }
+
+    var qty = target.closest('.qty-btn');
+    if (qty) {
+      var row = qty.closest('.order-row');
+      var qtyEl = row.querySelector('.qty');
+      var delta = parseInt(qty.getAttribute('data-delta'), 10);
+      var current = parseInt(qtyEl.textContent, 10) || 0;
+      qtyEl.textContent = String(Math.max(0, current + delta));
+      updateCartView();
+      return;
+    }
+
+    var chip = target.closest('.chip');
+    if (chip) {
+      var siblings = chip.parentElement.querySelectorAll('.chip');
+      for (var i = 0; i < siblings.length; i++) siblings[i].classList.remove('selected');
+      chip.classList.add('selected');
+      if (chip.hasAttribute('data-date')) selectedDate = chip.getAttribute('data-date');
+      if (chip.hasAttribute('data-time')) selectedTime = chip.getAttribute('data-time');
+      updateReserveButton();
+      return;
+    }
+
+    var link = target.closest('.link-btn');
+    if (link) {
+      var linked = link.classList.toggle('linked');
+      link.textContent = linked ? '連携済み' : '連携する';
+      showToast(link.getAttribute('data-service') + (linked ? ' と連携しました' : ' との連携を解除しました'));
+      return;
+    }
+
+    if (target.closest('#orderSubmit')) { submitOrder(); return; }
+    if (target.closest('#queueJoin')) { joinQueue(); return; }
+    if (target.closest('#reserveSubmit')) { submitReservation(); return; }
+    if (target.closest('#stampBtn')) { pushStamp(); return; }
+    if (target.closest('#lotteryBtn')) { applyLottery(); return; }
+  });
+
+  updateCartView();
+  updateQueueView();
+  renderDateChips();
+})();
+
+  </script>
+</body>
+</html>
